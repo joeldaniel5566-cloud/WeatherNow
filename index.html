@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherNow</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="light-theme">
+    <header>
+        <div class="logo">
+            <img src="images/Logo.png" alt="Logo">
+            <div class="name">
+                <h1>WeatherNow</h1>
+                <p>Real-Time Weather & Climate Telemetry</p>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <div class="indicator">
+                <h4>🌐 Live Worldwide</h4>
+            </div>
+
+            <button id="themeToggle">
+                <span id="themeIcon">🌙</span>
+            </button>
+        </div>
+    </header>
+    <main>
+        <section class="search-section">
+            <img src="images/Location.png" alt="Location icon">
+            <input type="search" placeholder="Search for a city..." id="cityInput">
+            <button id="searchBtn">Search</button>
+            <span id="errorMessage"></span>
+
+        </section>
+
+        <section class="current-weather">
+            <div class="left-side">
+                <div class="city">
+                    <img src="images/Location.png" alt="Location icon">
+                    <h2 class="cityName" id="cityName"></h2>
+                </div>
+
+                <p class="currentDate" id="currentDate">Monday, 8 December · 9:24 PM</p>
+
+                <h2 class="temperature" id="temperature"></h2>
+
+                <div>
+                    <div>
+                        <h2 id="weatherDesc"></h2>
+                        <p id="feelsLike"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="climate-img">
+                <img src="" alt="" id="weatherIcon">
+            </div>
+
+            <div class="right-side">
+                <div class="cards">
+                    <div class="card">
+                        <img src="images/Humidity.png" alt="">
+                        <h3>Humidity</h3>
+                        <h2 id="humidity"></h2>
+                    </div>
+                    <div class="card">
+                        <img src="images/Wind Speed.png" alt="">
+                        <h3>Wind Speed</h3>
+                        <h2 id="windSpeed"></h2>
+                    </div>
+                    <div class="card">
+                        <img src="images/Pressure.png" alt="">
+                        <h3>Pressure</h3>
+                        <h2 id="pressure"></h2>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="weather-forecast">
+            <div class="forecast-header">
+                <div class="forecast-title">
+                <img src="images/Calender.png" alt="">
+                <h1>5-Day Weather Forecast</h1>
+                </div>
+                <div class="forecast-updated">
+                <h2 id="lastUpdated">Updated : 9:24 PM</h2>
+                <button id="refreshBtn">
+                    <img src="images/Refresh.png" alt="Refresh Forecast">
+                </button>
+                </div>
+            </div>
+            <div id="forecastContainer" class="forecast-cards">
+            </div>
+        </section>
+    </main>
+    
+    <footer>
+        <div class="footer-left">
+            <h2>WeatherNow © 2026</h2>
+            <p>Powered by <span>OpenWeatherMap</span></p>
+        </div>
+
+        <div class="footer-right">
+            Stay Prepared. Stay Informed.
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

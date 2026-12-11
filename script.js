@@ -1,0 +1,244 @@
+
+const cityInput = document.getElementById("cityInput");
+let currentCity = "Mumbai";
+const searchBtn = document.getElementById("searchBtn");
+
+const cityName = document.getElementById("cityName");
+const currentDate = document.getElementById("currentDate");
+const temperature = document.getElementById("temperature");
+const weatherDesc = document.getElementById("weatherDesc");
+const feelsLike = document.getElementById("feelsLike");
+const weatherIcon = document.getElementById("weatherIcon");
+
+const humidity = document.getElementById("humidity");
+const windSpeed = document.getElementById("windSpeed");
+const pressure = document.getElementById("pressure");
+
+const forecastContainer = document.getElementById("forecastContainer");
+const lastUpdated = document.getElementById("lastUpdated");
+const refreshBtn = document.getElementById("refreshBtn");
+const errorMessage = document.getElementById("errorMessage");
+
+const themeToggle = document.getElementById("themeToggle");
+const themeIcon = document.getElementById("themeIcon");
+
+
+const BASE_URL = "/api/weather";
+const FORECAST_BASE_URL = "/api/forecast";
+
+const savedTheme = localStorage.getItem("theme");
+
+if (savedTheme === "dark") {
+    document.body.classList.remove("light-theme");
+    themeIcon.textContent = "☀️";
+} else {
+    document.body.classList.add("light-theme");
+    themeIcon.textContent = "🌙";
+}
+
+searchBtn.addEventListener("click",getWeather);
+cityInput.addEventListener("keydown",(event) =>{
+    if(event.key ==="Enter"){
+        getWeather();
+    }
+});
+
+function getWeather(){
+    const city=cityInput.value.trim();
+    currentCity=city;
+    if(!city){
+        errorMessage.textContent="Search bar is empty !!";
+        return;
+    }
+    errorMessage.textContent="";
+
+    const weatherURL = `${BASE_URL}?city=${encodeURIComponent(city)}`;
+    fetch(weatherURL)
+    .then(response => {
+        if(!response.ok){
+            throw new Error("City not found");
+        }
+        errorMessage.textContent="";
+        return response.json();
+    })
+    .then(data => {
+        cityName.textContent=`${data.name}, ${data.sys.country}`;
+        temperature.textContent=`${data.main.temp}°C`;
+        weatherDesc.textContent=data.weather[0].description.toUpperCase();
+        feelsLike.textContent=`Feels like ${data.main.feels_like}°C`;
+        
+        const weatherId=data.weather[0].id;
+        const iconCode=data.weather[0].icon;
+
+        const dateOptions = {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        };
+
+        const timeOptions = {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        };
+        lastUpdated.textContent = `Last Updated: ${new Date().toLocaleTimeString('en-IN',timeOptions)}`;
+
+
+        const date=new Date().toLocaleDateString(`en-${data.sys.country}`,dateOptions);
+
+        const time=new Date().toLocaleTimeString(`en-${data.sys.country}`,timeOptions);
+
+        currentDate.textContent = `${date} · ${time}`;
+
+        humidity.textContent=`${data.main.humidity} %`;
+        windSpeed.textContent=`${data.wind.speed} m/s`;
+        pressure.textContent=`${data.main.pressure} hPa`;
+
+        weatherIcon.src= getWeatherIcon(weatherId,iconCode);
+
+        getForecast(city);
+
+    })
+    .catch(error => {
+        errorMessage.textContent=error.message;
+        console.error(error);
+        cityInput.focus();
+    });
+}
+
+
+window.addEventListener("DOMContentLoaded", () => {
+    cityInput.value = "Mumbai";
+    getWeather();
+});
+
+function getForecast(city){
+    const forecastURL = `${FORECAST_BASE_URL}?city=${encodeURIComponent(city)}`;
+    fetch(forecastURL)
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Forecast unavailable");
+        }
+        return response.json();
+    })
+    .then(data => {
+        
+        forecastContainer.innerHTML = "";
+
+        const groupedForecast={};
+
+        data.list.forEach(item =>{
+            const date=item.dt_txt.split(" ")[0];
+
+            if(!groupedForecast[date]){
+                groupedForecast[date]=[];
+            }
+
+            groupedForecast[date].push(item);
+
+        });
+
+            Object.keys(groupedForecast).slice(1, 6).forEach(date => {
+                const dailyData = groupedForecast[date];
+                const temperatures = dailyData.map(item => item.main.temp);
+                
+                const min=Math.min(...temperatures);
+                const max=Math.max(...temperatures);
+                console.log(date, "Maximum:", max, "Minimum:", min);
+                const dateOption = {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                };
+
+            const forecastDate = new Date(date).toLocaleDateString("en-IN",dateOption);
+
+            const item = dailyData.find(item =>
+                item.dt_txt.includes("12:00:00")
+            ) || dailyData[0];       
+
+            const desc=item.weather[0].description.toUpperCase();
+            const wid=item.weather[0].id;
+            const icon=item.weather[0].icon;
+            
+            const forecastIcon = getWeatherIcon(wid,icon);
+
+            forecastContainer.innerHTML += `
+                <div class="forecast-card">
+                    <p>${forecastDate}</p>
+                    <img src="${forecastIcon}" alt="">
+                    <div class="temp">
+                        <h2 class="maximum">${max}° </h2>
+                        <h2 class="minimum">/ ${min}°</h2>
+                    </div>
+                    <p>${desc}</p>
+                </div>`;
+        });
+    })
+    .catch(error => {
+        console.error("Forecast error:", error);
+
+        forecastContainer.innerHTML =
+            "<p>Forecast is currently unavailable.</p>";
+    });
+
+            
+    }
+
+function getWeatherIcon(id, iconCode) {
+    if (id === 800 && iconCode.endsWith("d")) {
+        return "images/Clear Sky.png";
+    }
+    else if (id === 800 && iconCode.endsWith("n")) {
+        return "images/Clear Night.png";
+    }
+    else if (id === 801) {
+        return "images/Few Clouds.png";
+    }
+    else if (id === 802) {
+        return "images/Scattered Clouds.png";
+    }
+    else if (id === 803 || id === 804) {
+        return "images/Overcast Clouds.png";
+    }
+    else if (id >= 200 && id < 300) {
+        return "images/Thunderstorm.png";
+    }
+    else if (id >= 300 && id < 600) {
+        return "images/Rain.png";
+    }
+    else if (id >= 600 && id < 700) {
+        return "images/Snow.png";
+    }
+    else if (id >= 700 && id < 800) {
+        return "images/Mist.png";
+    }
+    else {
+        return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+    }
+}
+
+refreshBtn.addEventListener("click", () => {
+    cityInput.value = currentCity;
+    refreshBtn.classList.add("loading");
+    getWeather();
+});
+
+refreshBtn.addEventListener("animationend", () => {
+    refreshBtn.classList.remove("loading");
+});
+
+themeToggle.addEventListener("click", () => {
+    document.body.classList.toggle("light-theme");
+
+    const isLight = document.body.classList.contains("light-theme");
+
+    if (isLight) {
+        themeIcon.textContent = "🌙";
+        localStorage.setItem("theme", "light");
+    } else {
+        themeIcon.textContent = "☀️";
+        localStorage.setItem("theme", "dark");
+    }
+});
