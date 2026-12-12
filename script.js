@@ -1,6 +1,6 @@
 
 const cityInput = document.getElementById("cityInput");
-let currentCity = "Mumbai";
+let currentLocation = { city: "Mumbai" };
 const searchBtn = document.getElementById("searchBtn");
 
 const cityName = document.getElementById("cityName");
@@ -55,19 +55,45 @@ if (savedTheme === "dark") {
     themeIcon.textContent = "🌙";
 }
 
-searchBtn.addEventListener("click",getWeather);
+searchBtn.addEventListener("click",() => getWeather());
 
-function getWeather(cityOverride = null){
-    const city = cityOverride || cityInput.value.trim();
-    if(!city){
-        errorMessage.textContent="Search bar is empty !!";
+function getWeather(locationOverride = null) {
+
+    let locationData;
+
+    if (locationOverride && typeof locationOverride === "object") {
+        locationData = locationOverride;
+    } else {
+        locationData = {
+            city: typeof locationOverride === "string"
+                ? locationOverride
+                : cityInput.value.trim()
+        };
+    }
+
+    const hasCoordinates =
+        locationData.lat != null && locationData.lon != null;
+
+    const city = locationData.name
+        ? `${locationData.name}, ${locationData.country}`
+        : locationData.city;
+
+    if (!city) {
+        errorMessage.textContent = "Search bar is empty !!";
         return;
     }
-    errorMessage.textContent="";
+
+    errorMessage.textContent = "";
+
+    const locationQuery = hasCoordinates
+        ? `lat=${locationData.lat}&lon=${locationData.lon}`
+        : isLocal
+            ? `q=${encodeURIComponent(city)}`
+            : `city=${encodeURIComponent(city)}`;
 
     const weatherURL = isLocal
-        ? `${BASE_URL}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`
-        : `${BASE_URL}?city=${encodeURIComponent(city)}`;    
+        ? `${BASE_URL}?${locationQuery}&appid=${API_KEY}&units=metric`
+        : `${BASE_URL}?${locationQuery}`;    
     fetch(weatherURL)
     .then(response => {
         if(!response.ok){
@@ -77,7 +103,7 @@ function getWeather(cityOverride = null){
         return response.json();
     })
     .then(data => {
-        currentCity = city;
+        currentLocation = locationData;
         cityName.textContent=`${data.name}, ${data.sys.country}`;
         temperature.textContent=`${data.main.temp}°C`;
         weatherDesc.textContent=data.weather[0].description.toUpperCase();
@@ -113,7 +139,7 @@ function getWeather(cityOverride = null){
 
         weatherIcon.src= getWeatherIcon(weatherId,iconCode);
 
-        getForecast(city);
+        getForecast(locationData);
 
     })
     .catch(error => {
@@ -129,10 +155,25 @@ window.addEventListener("DOMContentLoaded", () => {
     getWeather();
 });
 
-function getForecast(city){
+function getForecast(locationData) {
+
+    const hasCoordinates =
+        locationData.lat != null && locationData.lon != null;
+
+    const city = locationData.name
+        ? `${locationData.name}, ${locationData.country}`
+        : locationData.city;
+
+    const locationQuery = hasCoordinates
+        ? `lat=${locationData.lat}&lon=${locationData.lon}`
+        : isLocal
+            ? `q=${encodeURIComponent(city)}`
+            : `city=${encodeURIComponent(city)}`;
+
     const forecastURL = isLocal
-        ? `${FORECAST_BASE_URL}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`
-        : `${FORECAST_BASE_URL}?city=${encodeURIComponent(city)}`;    
+        ? `${FORECAST_BASE_URL}?${locationQuery}&appid=${API_KEY}&units=metric`
+        : `${FORECAST_BASE_URL}?${locationQuery}`;
+
     fetch(forecastURL)
     .then(response => {
         if (!response.ok) {
@@ -238,9 +279,13 @@ function getWeatherIcon(id, iconCode) {
 }
 
 refreshBtn.addEventListener("click", () => {
-    cityInput.value = currentCity;
+    cityInput.value = currentLocation.name
+        ? `${currentLocation.name}, ${currentLocation.country}`
+        : currentLocation.city;
+
     refreshBtn.classList.add("loading");
-    getWeather();
+
+    getWeather(currentLocation);
 });
 
 refreshBtn.addEventListener("animationend", () => {
@@ -336,17 +381,16 @@ async function getCitySuggestions(query) {
 }
 
 function selectCity(index) {
+
     const selectedCity = currentSuggestions[index];
 
     if (!selectedCity) return;
 
-    const cityQuery = `${selectedCity.name},${selectedCity.country}`;
-
-    cityInput.value = cityQuery;
+    cityInput.value = `${selectedCity.name}, ${selectedCity.country}`;
 
     hideSuggestions();
 
-    getWeather(cityQuery);
+    getWeather(selectedCity);
 }
 
 cityInput.addEventListener("keydown", (event) => {
