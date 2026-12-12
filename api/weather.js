@@ -1,18 +1,22 @@
 
 export default async function handler(req, res) {
-    const city = req.query.city;
+    const { city, lat, lon } = req.query;
 
-    if (!city) {
+    if (!city && (lat === undefined || lon === undefined)) {
         return res.status(400).json({
-            message: "City is required"
+            message: "City or coordinates are required"
         });
     }
 
     const API_KEY = process.env.OPENWEATHER_API_KEY;
 
     try {
+        const locationQuery = lat !== undefined && lon !== undefined
+            ? `lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`
+            : `q=${encodeURIComponent(city)}`;
+
         const response = await fetch(
-            `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`
+            `https://api.openweathermap.org/data/2.5/weather?${locationQuery}&appid=${API_KEY}&units=metric`
         );
 
         const data = await response.json();
