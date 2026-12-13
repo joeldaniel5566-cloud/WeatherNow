@@ -1,73 +1,86 @@
 # WeatherNow 🌤️
 
-**Real-Time Weather & Climate Telemetry**
+**A real-time weather dashboard with current weather conditions and a five-day forecast.**
 
-WeatherNow is a responsive weather dashboard that provides real-time weather information and a five-day forecast for cities around the world.
+**Live Website:** https://jdweathernow.vercel.app/
+
+## About the Project
+
+WeatherNow is a responsive weather dashboard designed to provide real-time weather information for cities around the world. It displays essential weather details through a clean interface with a glassmorphism-inspired design.
+
+The application uses the OpenWeatherMap API to retrieve weather data and present it in an easy-to-understand format.
 
 ## Features
 
-- **Live Weather Updates:** View current temperature and weather conditions.
-- **City Search:** Search for weather information by city name.
-- **Five-Day Forecast:** View upcoming weather conditions and temperature ranges.
-- **Weather Metrics:** Check humidity, wind speed, atmospheric pressure, and feels-like temperature.
-- **Light & Dark Themes:** Switch between two visual themes.
-- **Responsive Design:** Designed for desktop, tablet, and mobile devices.
-- **Refresh Functionality:** Update weather information whenever needed.
+- **Live Weather Updates** – Get current weather information for different cities.
+- **City Search** – Search for weather conditions by city name.
+- **Five-Day Forecast** – View upcoming weather conditions and temperature ranges.
+- **Weather Details** – Displays temperature, feels-like temperature, humidity, wind speed, and atmospheric pressure.
+- **Dynamic Weather Icons** – Weather icons change according to current conditions.
+- **Light & Dark Themes** – Switch between two visual themes.
+- **Refresh Functionality** – Refresh weather information whenever needed.
+- **Responsive Design** – Optimized for desktop, tablet, and mobile screens.
+- **Glassmorphism UI** – Features translucent panels and a visually engaging background.
 
 ## Technologies Used
 
-- HTML5
-- CSS3
-- JavaScript
-- OpenWeatherMap API
-- Vercel Serverless Functions
-- Git and GitHub
+| Technology | Purpose |
+|---|---|
+| HTML5 | Website structure |
+| CSS3 | Styling, animations, and responsiveness |
+| JavaScript | Functionality and API integration |
+| OpenWeatherMap API | Weather and forecast data |
+| Vercel | Deployment and serverless API endpoints |
+| GitHub | Version control and project hosting |
 
 ## Project Structure
 
 ```text
 WeatherNow/
 │
+├── index.html
+├── style.css
+├── script.js
+├── images/
+│
 ├── api/
 │   ├── weather.js
 │   └── forecast.js
 │
-├── images/
-│
-├── index.html
-├── style.css
-├── script.js
 └── .gitignore
 ```
 
-## API Configuration
+## How to Run Locally
 
-WeatherNow uses the OpenWeatherMap API to retrieve weather information.
+1. Clone or download this repository.
+2. Open the project folder in VS Code.
+3. Create a local configuration file named `local-config.js` containing your OpenWeatherMap API key:
 
-The API key is stored securely as a server-side environment variable:
-
-```text
-OPENWEATHER_API_KEY
+```javascript
+window.LOCAL_OPENWEATHER_API_KEY = "YOUR_API_KEY";
 ```
 
-Configure this variable in your Vercel project under:
+4. Make sure `local-config.js` is loaded before `script.js` in `index.html`.
+5. Add `local-config.js` to `.gitignore` so your API key is not committed to GitHub.
+6. Run the project using Live Server.
 
-**Settings → Environment Variables**
+For Vercel deployment, configure `OPENWEATHER_API_KEY` as an environment variable. The serverless API endpoints use this variable to retrieve weather information.
 
-Do not publish your API key in frontend JavaScript or commit it to GitHub.
+## API Integration
 
-## Deployment
+WeatherNow uses the OpenWeatherMap API:
 
-The project is deployed using Vercel and connected to its GitHub repository.
+- Current Weather API – Retrieves current weather conditions.
+- Weekly Forecast API – Provides forecast data used to generate the weekly outlook.
 
-Every new commit pushed to the connected GitHub repository can trigger a new deployment.
+## Live Demo
+
+Explore WeatherNow:
+
+**https://jdweathernow.vercel.app/**
 
 ## Author
 
 **Joel Daniel**
 
-Developed as a personal web development project to explore JavaScript, API integration, responsive web design, and serverless functions.
-
----
-
-*Stay Prepared. Stay Informed.*
+Developed as a personal project to explore frontend development, JavaScript, API integration, and responsive web design.
