@@ -1,6 +1,6 @@
 
 const cityInput = document.getElementById("cityInput");
-let currentLocation = { city: "Mumbai" };
+let currentCity = "Mumbai";
 const searchBtn = document.getElementById("searchBtn");
 
 const cityName = document.getElementById("cityName");
@@ -22,8 +22,6 @@ const errorMessage = document.getElementById("errorMessage");
 const themeToggle = document.getElementById("themeToggle");
 const themeIcon = document.getElementById("themeIcon");
 
-const suggestionsList = document.getElementById("suggestionsList");
-const searchInput = document.getElementById("cityInput");
 
 const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
 
@@ -37,14 +35,6 @@ const FORECAST_BASE_URL = isLocal
     ? "https://api.openweathermap.org/data/2.5/forecast"
     : "/api/forecast";
 
-const GEOCODE_URL = isLocal
-    ? "https://api.openweathermap.org/geo/1.0/direct"
-    : "/api/geocode";
-
-let searchTimeout;
-let selectedSuggestion = -1;
-let currentSuggestions = [];
-
 const savedTheme = localStorage.getItem("theme");
 
 if (savedTheme === "dark") {
@@ -57,43 +47,121 @@ if (savedTheme === "dark") {
 
 searchBtn.addEventListener("click",() => getWeather());
 
-function getWeather(locationOverride = null) {
+cityInput.addEventListener("input", () => {
+    const searchText = cityInput.value.trim().toLowerCase();
 
-    let locationData;
+    suggestionsList.innerHTML = "";
+    selectedSuggestion = -1;
 
-    if (locationOverride && typeof locationOverride === "object") {
-        locationData = locationOverride;
-    } else {
-        locationData = {
-            city: typeof locationOverride === "string"
-                ? locationOverride
-                : cityInput.value.trim()
-        };
-    }
-
-    const hasCoordinates =
-        locationData.lat != null && locationData.lon != null;
-
-    const city = locationData.name
-        ? `${locationData.name}, ${locationData.country}`
-        : locationData.city;
-
-    if (!city) {
-        errorMessage.textContent = "Search bar is empty !!";
+    if (searchText.length < 2) {
+        hideSuggestions();
         return;
     }
 
-    errorMessage.textContent = "";
+    currentSuggestions = allCities
+        .filter(city =>
+            city.name.toLowerCase().startsWith(searchText)
+        )
+        .slice(0, 10);
 
-    const locationQuery = hasCoordinates
-        ? `lat=${locationData.lat}&lon=${locationData.lon}`
-        : isLocal
-            ? `q=${encodeURIComponent(city)}`
-            : `city=${encodeURIComponent(city)}`;
+    if (currentSuggestions.length === 0) {
+        hideSuggestions();
+        return;
+    }
+
+    currentSuggestions.forEach((city, index) => {
+        const item = document.createElement("div");
+
+        item.classList.add("suggestion-item");
+        item.textContent = `${city.name}, ${city.country}`;
+
+        item.addEventListener("click", () => {
+            selectCity(index);
+        });
+
+        suggestionsList.appendChild(item);
+    });
+
+    suggestionsList.style.display = "block";
+});
+
+
+
+let allCities = [];
+
+fetch("cities.json")
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Unable to load city database");
+        }
+        return response.json();
+    })
+    .then(data => {
+        allCities = data;
+        console.log("Cities loaded:", allCities.length);
+    })
+    .catch(error => {
+        console.error("City database error:", error);
+    });
+
+
+const suggestionsList = document.getElementById("suggestionsList");
+let selectedSuggestion = -1;
+let currentSuggestions = [];
+
+cityInput.addEventListener("input", () => {
+    const searchText = cityInput.value.trim().toLowerCase();
+
+    suggestionsList.innerHTML = "";
+
+    if (searchText.length < 2) {
+        suggestionsList.style.display = "none";
+        return;
+    }
+
+    const matches = allCities
+        .filter(city =>
+            city.name.toLowerCase().startsWith(searchText)
+        )
+        .slice(0, 10);
+
+    if (matches.length === 0) {
+        suggestionsList.style.display = "none";
+        return;
+    }
+
+    matches.forEach(city => {
+        const item = document.createElement("div");
+
+        item.classList.add("suggestion-item");
+        item.textContent = `${city.name}, ${city.country}`;
+
+        item.addEventListener("click", () => {
+            cityInput.value = `${city.name}, ${city.country}`;
+            suggestionsList.style.display = "none";
+
+            // We'll connect the selected city to weather data next.
+        });
+
+        suggestionsList.appendChild(item);
+    });
+
+    suggestionsList.style.display = "block";
+});
+
+
+function getWeather(){
+    const city=cityInput.value.trim();
+    currentCity=city;
+    if(!city){
+        errorMessage.textContent="Search bar is empty !!";
+        return;
+    }
+    errorMessage.textContent="";
 
     const weatherURL = isLocal
-        ? `${BASE_URL}?${locationQuery}&appid=${API_KEY}&units=metric`
-        : `${BASE_URL}?${locationQuery}`;    
+        ? `${BASE_URL}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`
+        : `${BASE_URL}?city=${encodeURIComponent(city)}`;    
     fetch(weatherURL)
     .then(response => {
         if(!response.ok){
@@ -103,7 +171,6 @@ function getWeather(locationOverride = null) {
         return response.json();
     })
     .then(data => {
-        currentLocation = locationData;
         cityName.textContent=`${data.name}, ${data.sys.country}`;
         temperature.textContent=`${data.main.temp}°C`;
         weatherDesc.textContent=data.weather[0].description.toUpperCase();
@@ -139,7 +206,7 @@ function getWeather(locationOverride = null) {
 
         weatherIcon.src= getWeatherIcon(weatherId,iconCode);
 
-        getForecast(locationData);
+        getForecast(city);
 
     })
     .catch(error => {
@@ -155,25 +222,10 @@ window.addEventListener("DOMContentLoaded", () => {
     getWeather();
 });
 
-function getForecast(locationData) {
-
-    const hasCoordinates =
-        locationData.lat != null && locationData.lon != null;
-
-    const city = locationData.name
-        ? `${locationData.name}, ${locationData.country}`
-        : locationData.city;
-
-    const locationQuery = hasCoordinates
-        ? `lat=${locationData.lat}&lon=${locationData.lon}`
-        : isLocal
-            ? `q=${encodeURIComponent(city)}`
-            : `city=${encodeURIComponent(city)}`;
-
+function getForecast(city){
     const forecastURL = isLocal
-        ? `${FORECAST_BASE_URL}?${locationQuery}&appid=${API_KEY}&units=metric`
-        : `${FORECAST_BASE_URL}?${locationQuery}`;
-
+        ? `${FORECAST_BASE_URL}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`
+        : `${FORECAST_BASE_URL}?city=${encodeURIComponent(city)}`;    
     fetch(forecastURL)
     .then(response => {
         if (!response.ok) {
@@ -279,13 +331,9 @@ function getWeatherIcon(id, iconCode) {
 }
 
 refreshBtn.addEventListener("click", () => {
-    cityInput.value = currentLocation.name
-        ? `${currentLocation.name}, ${currentLocation.country}`
-        : currentLocation.city;
-
+    cityInput.value = currentCity;
     refreshBtn.classList.add("loading");
-
-    getWeather(currentLocation);
+    getWeather();
 });
 
 refreshBtn.addEventListener("animationend", () => {
@@ -305,93 +353,6 @@ themeToggle.addEventListener("click", () => {
         localStorage.setItem("theme", "dark");
     }
 });
-
-cityInput.addEventListener("input", () => {
-    clearTimeout(searchTimeout);
-
-    const query = cityInput.value.trim();
-
-    errorMessage.textContent = "";
-    selectedSuggestion = -1;
-
-    if (query.length < 3) {
-        hideSuggestions();
-        return;
-    }
-
-    searchTimeout = setTimeout(() => {
-        getCitySuggestions(query);
-    }, 50);
-});
-
-async function getCitySuggestions(query) {
-    try {
-        const suggestionURL = isLocal
-            ? `${GEOCODE_URL}?q=${encodeURIComponent(query)}&limit=5&appid=${API_KEY}`
-            : `${GEOCODE_URL}?city=${encodeURIComponent(query)}`;
-
-        const response = await fetch(suggestionURL);
-
-        if (!response.ok) {
-            throw new Error("Unable to load suggestions");
-        }
-
-        const data = await response.json();
-
-        if (cityInput.value.trim() !== query) return;
-
-        currentSuggestions = data;
-        suggestionsList.innerHTML = "";
-
-        if (data.length === 0) {
-            suggestionsList.innerHTML = `
-                <div class="suggestion-item">
-                    No matching cities found
-                </div>
-            `;
-
-            suggestionsList.style.display = "block";
-            return;
-        }
-
-        data.forEach((city, index) => {
-            const suggestion = document.createElement("div");
-
-            suggestion.className = "suggestion-item";
-
-            suggestion.textContent = [
-                city.name,
-                city.state,
-                city.country
-            ].filter(Boolean).join(", ");
-
-            suggestion.addEventListener("click", () => {
-                selectCity(index);
-            });
-
-            suggestionsList.appendChild(suggestion);
-        });
-
-        suggestionsList.style.display = "block";
-
-    } catch (error) {
-        console.error("Suggestion error:", error);
-        hideSuggestions();
-    }
-}
-
-function selectCity(index) {
-
-    const selectedCity = currentSuggestions[index];
-
-    if (!selectedCity) return;
-
-    cityInput.value = `${selectedCity.name}, ${selectedCity.country}`;
-
-    hideSuggestions();
-
-    getWeather(selectedCity);
-}
 
 cityInput.addEventListener("keydown", (event) => {
 
@@ -456,3 +417,18 @@ document.addEventListener("click", (event) => {
         hideSuggestions();
     }
 });
+
+
+function selectCity(index) {
+    const city = currentSuggestions[index];
+
+    if (!city) return;
+
+    cityInput.value = `${city.name}, ${city.country}`;
+
+    currentCity = cityInput.value;
+
+    hideSuggestions();
+
+    getWeather();
+}
